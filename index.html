@@ -474,8 +474,8 @@ footer small{display:block;font:300 .85rem var(--sans);color:var(--ink);margin-t
     <h2 class="rv">Come for the wedding, stay for the holiday</h2>
     <p class="lead rv d1">Nikos and Kalliopi are not responsible for sunburn, forgotten towels or unplanned relaxation.</p>
     <div class="cards">
-      <div class="card rv"><h3>Where to do nothing, professionally</h3><p>Kolona is the famous twin-bay beach: a sandbar with sea on both sides, reached by water taxi from Merichas or on foot. Apokrousi is one of the biggest, Episkopi is livelier, Loutra is easy for families and Agios Sostis is wilder and quieter. The island has dozens of beaches.</p><figure class="shot"><img src="images/beach.jpg" alt="Friends sitting under a red beach umbrella" loading="lazy"></figure></div>
-      <div class="card rv d1"><h3>For when you feel guilty about doing nothing</h3><p>Wander the traditional villages of Chora and Dryopida, then visit Katafyki Cave near Dryopida, one of the largest in Greece. Hike up to the medieval Castle of Oria for the view. Loutra is the only thermal spa village in the Cyclades, so don&rsquo;t miss a soak in the hot springs.</p></div>
+      <div class="card rv"><h3>Beaches</h3><p>Kolona is the famous twin-bay beach: a sandbar with sea on both sides, reached by water taxi from Merichas or on foot. Apokrousi is one of the biggest, Episkopi is livelier, Loutra is easy for families and Agios Sostis is wilder and quieter. The island has dozens of beaches.</p><figure class="shot"><img src="images/beach.jpg" alt="Friends sitting under a red beach umbrella" loading="lazy"></figure></div>
+      <div class="card rv d1"><h3>What to see</h3><p>Wander the traditional villages of Chora and Dryopida, then visit Katafyki Cave near Dryopida, one of the largest in Greece. Hike up to the medieval Castle of Oria for the view. Loutra is the only thermal spa village in the Cyclades, so don&rsquo;t miss a soak in the hot springs.</p></div>
       <div class="card rv d2"><h3>For serious foodies</h3><p>Tavernas line the waterfronts at Merichas and Loutra, and you&rsquo;ll find more traditional places in Chora and Dryopida. Try fresh fish and local products. Our own favourites &mdash; add here.</p></div>
       <div class="card rv d3"><h3>No scooters after the party</h3><p>Buses connect Merichas with Loutra, Dryopida and Kanala, and there are taxis and water taxis. A car or scooter gives the most freedom, as some beaches are reached by dirt tracks. Other islands such as Kea are a ferry ride away.</p><figure class="shot"><img src="images/fake_taxi.jpg" alt="Fake taxi sign" loading="lazy"></figure></div>
     </div>
@@ -615,8 +615,6 @@ const I18N = {
  "Opening times and ferry schedules change, so check before you go.": "Τα ωράρια και τα δρομολόγια αλλάζουν, γι’ αυτό ελέγξτε πριν ταξιδέψετε.",
  "Come for the wedding, stay for the holiday": "Έρχεστε για γάμο, μείνετε για διακοπές",
  "Nikos and Kalliopi are not responsible for sunburn, forgotten towels or unplanned relaxation.": "Ο Νίκος και η Καλλιόπη δεν ευθύνονται για εγκαύματα, ξεχασμένες πετσέτες ή ανεπιθύμητη χαλάρωση.",
- "Where to do nothing, professionally": "Η σωστή θέση για να μην κάνεις τίποτα",
- "For when you feel guilty about doing nothing": "Για όταν νιώθεις ενοχές που δεν κάνεις τίποτα",
  "No scooters after the party": "Δεν οδηγούμε μετά το γλέντι",
  "For serious foodies": "Για καλοφαγάδες",
  "Add a guest": "Προσθήκη καλεσμένου",
@@ -629,7 +627,9 @@ const I18N = {
  "Allergies or a message for us (optional)": "Αλλεργίες ή ένα μήνυμα για εμάς (προαιρετικό)",
  "Email (optional)": "Email (προαιρετικό)",
  "Phone (optional)": "Τηλέφωνο (προαιρετικό)",
- "Meal preference": "Προτίμηση φαγητού"
+ "Meal preference": "Προτίμηση φαγητού",
+ "Beaches": "Παραλίες",
+ "What to see": "Τι να δείτε"
 };
 let lang = "en"; const orig = new WeakMap();
 const T = s => (lang === "el" && I18N[s]) || s;
@@ -709,19 +709,22 @@ document.querySelectorAll(".rv").forEach(el => io.observe(el));
 
 /* ---------- figurines ---------- */
 (function(){
-  const song = new Audio("audio/aek-narkwtika-short.mp3"); song.preload = "none";
-  const groomFigs = () => [...document.querySelectorAll("svg.fig")].filter(x => x.querySelector("use").getAttribute("href") === "#nikos");
-  const dance = on => groomFigs().forEach(x => x.classList.toggle("dance", on));
-  song.addEventListener("ended", () => dance(false)); song.addEventListener("pause", () => dance(false));
-  function toggleSong(){                       /* returns true when the song starts */
-    if (!song.paused){ song.pause(); song.currentTime = 0; return false; }
-    song.play().then(() => dance(true)).catch(() => {});
+  const songs = {"#nikos": new Audio("audio/nikos-aek.mp3"), "#kalliopi": new Audio("audio/kalliopi-dai-dai.mp3")};
+  Object.values(songs).forEach(a => a.preload = "none");
+  const figsOf = id => [...document.querySelectorAll("svg.fig")].filter(x => x.querySelector("use").getAttribute("href") === id);
+  const dance = (id, on) => figsOf(id).forEach(x => x.classList.toggle("dance", on));
+  Object.entries(songs).forEach(([id, a]) => { a.addEventListener("ended", () => dance(id, false)); a.addEventListener("pause", () => dance(id, false)); });
+  function toggleSong(id){                     /* returns true when a song starts; only one plays at a time */
+    const a = songs[id];
+    if (!a.paused){ a.pause(); a.currentTime = 0; return false; }
+    Object.entries(songs).forEach(([k, o]) => { if (k !== id && !o.paused){ o.pause(); o.currentTime = 0; } });
+    a.play().then(() => dance(id, true)).catch(() => {});
     return true;
   }
   document.addEventListener("click",e=>{
     const f=e.target.closest("svg.fig"); if(!f) return;
     const who=f.querySelector("use").getAttribute("href");
-    if(who==="#nikos" && !toggleSong()) return;
+    if(songs[who] && !toggleSong(who)) return;
     f.classList.remove("hop"); void f.offsetWidth; f.classList.add("hop"); setTimeout(()=>f.classList.remove("hop"),500);
     {
       const host=f.closest(".stage")||f.parentNode, cols=["#e3a72f","#a595d0","#e0262d","#ffffff"];
